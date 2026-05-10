@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bezos Social Utility Calculator</title>
+<style>
+  :root {
+    --bg-page: #faf9f5;
+    --bg-card: #f1efe8;
+    --bg-surface: #ffffff;
+    --text-primary: #1a1a1a;
+    --text-secondary: #5f5e5a;
+    --border: rgba(0, 0, 0, 0.12);
+    --accent-blue: #185FA5;
+    --accent-coral: #993C1D;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-page: #1a1a1a;
+      --bg-card: #2a2a2a;
+      --bg-surface: #1f1f1f;
+      --text-primary: #f0f0ec;
+      --text-secondary: #a8a7a3;
+      --border: rgba(255, 255, 255, 0.15);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 24px;
+    font-weight: 500;
+    margin: 0 0 0.5rem;
+  }
+  .subtitle {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin: 0 0 2rem;
+  }
+  .sliders {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 1.5rem;
+  }
+  .slider-row {
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 20px;
+    align-items: center;
+  }
+  @media (max-width: 600px) {
+    .slider-row { grid-template-columns: 1fr; gap: 10px; }
+  }
+  .slider-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .slider-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .slider-control input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent-blue);
+  }
+  .slider-value {
+    font-size: 14px;
+    font-weight: 500;
+    min-width: 36px;
+    text-align: right;
+  }
+  .slider-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .stat {
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+  .stat-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-size: 24px;
+    font-weight: 500;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: var(--bg-surface);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .footnote {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 1rem;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Jeff Bezos: social utility vs. net worth</h1>
+  <p class="subtitle">An interactive estimate. Adjust the assumptions and see how Bezos's wealth compares to the social surplus Amazon generates.</p>
+
+  <div class="sliders">
+
+    <div class="slider-row">
+      <div>
+        <div class="slider-label">Amazon revenue surplus %</div>
+        <div class="slider-control">
+          <input type="range" min="0" max="25" step="5" value="15" id="rev-pct" />
+          <span id="rev-pct-out" class="slider-value">15%</span>
+        </div>
+      </div>
+      <div class="slider-desc">
+        How much better Amazon is than the next-best alternative for direct retail, AWS, ads, and subscriptions. Applied to $717B of reported revenue.
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <div>
+        <div class="slider-label">3P seller GMV surplus %</div>
+        <div class="slider-control">
+          <input type="range" min="0" max="25" step="5" value="20" id="gmv-pct" />
+          <span id="gmv-pct-out" class="slider-value">20%</span>
+        </div>
+      </div>
+      <div class="slider-desc">
+        Surplus from third-party seller transactions, where many would not happen at all without Amazon's marketplace. Applied to ~$500B of 3P GMV.
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <div>
+        <div class="slider-label">Tax flow surplus %</div>
+        <div class="slider-control">
+          <input type="range" min="0" max="25" step="5" value="15" id="tax-pct" />
+          <span id="tax-pct-out" class="slider-value">15%</span>
+        </div>
+      </div>
+      <div class="slider-desc">
+        Counterfactual share of corporate tax ($19B) plus payroll-related taxes (~$25B) that would not exist without Amazon. Applied to $44B in tax flows.
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <div>
+        <div class="slider-label">Years to project</div>
+        <div class="slider-control">
+          <input type="range" min="1" max="20" step="1" value="10" id="years" />
+          <span id="years-out" class="slider-value">10</span>
+        </div>
+      </div>
+      <div class="slider-desc">
+        Projection horizon for cumulative surplus, holding the annual run rate flat. Useful as a rough proxy for lifetime impact.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Annual surplus</div>
+      <div id="annual-out" class="stat-value">$224B</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Cumulative surplus</div>
+      <div id="cumulative-out" class="stat-value">$2,240B</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Bezos net worth</div>
+      <div class="stat-value">$240B</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Bezos's capture share</div>
+      <div id="capture-out" class="stat-value">10.7%</div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span style="width: 14px; height: 3px; background: #185FA5;"></span>Cumulative social surplus</span>
+    <span class="legend-item"><span style="width: 14px; height: 0; border-top: 2px dashed #993C1D;"></span>Bezos net worth ($240B)</span>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="surplus-chart" role="img" aria-label="Line chart showing cumulative social surplus over years compared to Bezos's net worth threshold of $240 billion">Cumulative surplus over years versus Bezos net worth.</canvas>
+  </div>
+
+  <p class="footnote">
+    Inputs apply uniformly to current-year flows: Amazon revenue $717B (FY2025), 3P GMV ~$500B, tax flows ~$44B (corporate income tax + employer/employee payroll-related taxes), Bezos salary ~$82K. Cumulative line assumes constant current-year run rate — does not discount for Amazon's growth curve. Bezos net worth ~$240B (Forbes/Bloomberg, May 2026). Adjust years and percentages to test sensitivity.
+  </p>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+(function() {
+  const REVENUE = 716.9;
+  const GMV_3P = 500;
+  const TAX_FLOWS = 44.1;
+  const BEZOS_SALARY = 0.082;
+  const NET_WORTH = 240;
+
+  const revPct = document.getElementById('rev-pct');
+  const gmvPct = document.getElementById('gmv-pct');
+  const taxPct = document.getElementById('tax-pct');
+  const years = document.getElementById('years');
+
+  const revOut = document.getElementById('rev-pct-out');
+  const gmvOut = document.getElementById('gmv-pct-out');
+  const taxOut = document.getElementById('tax-pct-out');
+  const yearsOut = document.getElementById('years-out');
+
+  const annualOut = document.getElementById('annual-out');
+  const cumulativeOut = document.getElementById('cumulative-out');
+  const captureOut = document.getElementById('capture-out');
+
+  function fmt(n) {
+    if (n >= 1000) return '$' + (n / 1000).toFixed(2) + 'T';
+    return '$' + Math.round(n) + 'B';
+  }
+
+  function calcAnnual() {
+    const r = parseFloat(revPct.value) / 100;
+    const g = parseFloat(gmvPct.value) / 100;
+    const t = parseFloat(taxPct.value) / 100;
+    return REVENUE * r + GMV_3P * g + TAX_FLOWS * t + BEZOS_SALARY * r;
+  }
+
+  let chart;
+  function getTextColor() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#5f5e5a';
+  }
+
+  function buildChart() {
+    const yMax = parseInt(years.value);
+    const annual = calcAnnual();
+    const labels = [];
+    const data = [];
+    for (let i = 1; i <= yMax; i++) {
+      labels.push('Yr ' + i);
+      data.push(Math.round(annual * i));
+    }
+
+    const ctx = document.getElementById('surplus-chart').getContext('2d');
+    if (chart) chart.destroy();
+
+    const tickColor = getTextColor();
+
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Cumulative surplus',
+            data: data,
+            borderColor: '#185FA5',
+            backgroundColor: 'rgba(24, 95, 165, 0.08)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.1,
+            pointRadius: 3,
+            pointBackgroundColor: '#185FA5'
+          },
+          {
+            label: 'Bezos net worth',
+            data: new Array(yMax).fill(NET_WORTH),
+            borderColor: '#993C1D',
+            borderWidth: 2,
+            borderDash: [6, 4],
+            fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return ctx.dataset.label + ': ' + fmt(ctx.parsed.y);
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              color: tickColor,
+              callback: function(v) {
+                if (v >= 1000) return '$' + (v / 1000).toFixed(1) + 'T';
+                return '$' + v + 'B';
+              }
+            },
+            grid: { color: 'rgba(128, 128, 128, 0.15)' },
+            title: { display: true, text: 'USD (billions)', color: tickColor }
+          },
+          x: {
+            ticks: { color: tickColor, autoSkip: false, maxRotation: 0, minRotation: 0 },
+            grid: { color: 'rgba(128, 128, 128, 0.15)' }
+          }
+        }
+      }
+    });
+  }
+
+  function update() {
+    revOut.textContent = revPct.value + '%';
+    gmvOut.textContent = gmvPct.value + '%';
+    taxOut.textContent = taxPct.value + '%';
+    yearsOut.textContent = years.value;
+
+    const annual = calcAnnual();
+    const yMax = parseInt(years.value);
+    const cumulative = annual * yMax;
+    const capture = cumulative > 0 ? (NET_WORTH / cumulative * 100) : 0;
+
+    annualOut.textContent = fmt(annual);
+    cumulativeOut.textContent = fmt(cumulative);
+    captureOut.textContent = capture.toFixed(1) + '%';
+
+    buildChart();
+  }
+
+  [revPct, gmvPct, taxPct, years].forEach(el => {
+    el.addEventListener('input', update);
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
